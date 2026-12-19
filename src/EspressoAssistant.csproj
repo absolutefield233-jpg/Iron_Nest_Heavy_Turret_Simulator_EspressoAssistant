@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>EspressoAssistant</AssemblyName>
+    <Version>1.2.0</Version>
     <RootNamespace>EspressoAssistant</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>

@@ -1,300 +1,103 @@
-# Espresso Assistant · 咖啡机助手
+# Espresso Assistant V1.2.0 · 咖啡机助手
 
-**V1.1.1 · by 4Dfish**
+[下载 DLL](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/download/V1.2.0/EspressoAssistant.dll) · [下载完整包](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/download/V1.2.0/EspressoAssistant-V1.2.0.zip) · [English](#english)
 
-一个给《铁巢重炮 / Iron Nest: Heavy Turret Simulator》的 MelonLoader mod：
-让游戏里的意式咖啡机**稳定出一杯 99.9 分以上的咖啡**，不用再跟温度盘、压力盘、时机三个东西斗智斗勇。
+《铁巢重炮》非官方 MelonLoader 模组，由 **4Dfish** 开发，采用 MIT 许可。
 
-**实测成绩：品质 99.95–99.97**（两杯实测：温度 99.94 / 99.95，压力 99.98，时机 99.91 / 99.97）—— 包括**冷机第一杯**。
-**距满分差的那几个小数位是游戏自己的记录方式决定的，下面“已知限制”里有说明。**
-**冲煮过程中切出游戏再回来，它会接着把这一杯冲完**（实测切出去 94 秒回来仍是 99.9 分）。
+放好空杯和咖啡粉罐，等咖啡机就绪，按一次 **F10**。助手自动调节两个旋钮，温压稳定后按下把手，冲好一杯就停。右上角面板显示咖啡粉名称和分数上限，出杯后保留成绩 6 秒。
 
----
+## 安装与更新
 
-## 一、前置要求（必须先满足，否则装了也不生效）
+适用于 Windows x64 的 IL2CPP 版。V1.2.0 在 Steam Build 27455958、MelonLoader 0.7.3 和 .NET 6 环境下测试。
 
-| 要求 | 说明 |
-|---|---|
-| 操作系统 | Windows（x64） |
-| 游戏 | Iron Nest: Heavy Turret Simulator（Steam 版） |
-| **MelonLoader 0.7.3 或更高，且必须是 IL2CPP 版** | **本 mod 不包含加载器，你必须自己先装好** |
-| .NET 6 运行时 | MelonLoader 需要它；多数电脑已自带 |
+1. 首次使用请先安装 [MelonLoader](https://github.com/LavaGang/MelonLoader/releases)，启动一次游戏，等加载器生成所需文件后退出。已装好加载器的玩家直接进入下一步。
+2. 退出游戏，将 `EspressoAssistant.dll` 放进游戏根目录下的 `Mods` 文件夹。升级时覆盖同名文件。完整包里只需解压 `Mods` 文件夹。
+3. 启动游戏，放好咖啡粉罐和空杯，按 **F10**。每次只冲一杯。加载成功后，`MelonLoader/Latest.log` 中会出现 `Espresso Assistant v1.2.0 loaded`。
 
-**MelonLoader 下载地址**：<https://github.com/LavaGang/MelonLoader/releases>
-（下载 `MelonLoader.x64.zip`，或 `MelonLoader.Installer.exe`）
+退出游戏后，移走 `Mods/EspressoAssistant.dll` 即可卸载。需要回退时，用[上一版](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/tag/V1.1.1)的 DLL 覆盖即可。
 
-> 为什么必须用 MelonLoader？因为它是个"mod 加载器"——游戏本身不认识 mod，
-> 需要它当转接头。市面上还有 BepInEx 之类的加载器，**本 mod 只支持 MelonLoader**。
+## 游戏实测
 
----
+用 Coffee Noté 连续冲了四杯，游戏给出的总分在 **99.95 到 100.00** 之间，平均 **99.97**。四杯的温度分和压力分都显示为 100.00。卡顿会影响停冲时机，实际成绩以游戏结算为准。
 
-## 二、安装步骤
+助手只操作旋钮和把手，成绩直接读取自游戏里的杯子。当前目标是 93 °C、9 bar、12.5 秒。温度和压力各占 37.5%，时机占 25%。游戏把加权成绩乘以咖啡粉品质系数，再保留两位小数。
 
-### 第 1 步：装 MelonLoader（如果还没装）
+实测场景中的两罐咖啡粉都是 Coffee Noté。下表列出游戏资源中四种粉的配置上限，另外三种的获取方式尚待确认。
 
-- 用官方安装器 `MelonLoader.Installer.exe`，选中游戏目录，点安装；**或者**
-- 把 `MelonLoader.x64.zip` 直接解压到游戏根目录（不要套文件夹）
+| 咖啡粉 | 品质上限 |
+| --- | ---: |
+| Coffee Noté | 100 |
+| Cafe Royale | 100 |
+| Cusco Coffee | 95 |
+| Daily Grind | 90 |
 
-然后**启动游戏一次**，让它读取游戏代码、生成中间文件。
-**第一次会比较慢（几分钟），属于正常现象，耐心等。**
+## 控制原理
 
-### 第 2 步：关掉游戏
+- 每次按 F10 时搜索一次咖啡机。预热或冲煮期间重复按键不会重置进度。
+- 从游戏读取加热、泄压和两个旋钮互相影响的系数。每帧用实际温压变化估算额外的热量和压力，再用 PID 修正。旋钮到头时限制积分累积。
+- 温压误差分别控制在 0.06 °C、0.009 bar 以内，连续稳定至少 0.25 秒后开冲。开冲时保留预热阶段学到的修正量。
+- 按帧间隔自动调整增益。两个控制器都先算目标变化率，再换算成旋钮位置。比例增益取 `min(45, 0.88 / 帧间隔)`，积分增益为比例增益平方的 0.32 倍，微分增益为 0.045。这里用平滑后的帧间隔，单位为秒。遇到慢帧立即降低增益，帧率恢复后逐步回升。
+- 在机器更新前拿到这一帧的时长时，选择最接近目标的停冲时刻。其余情况用近期帧长估计。遇到卡顿，时机分仍会受到帧边界影响。
+- 游戏暂停时冻结控制。切到后台后，如果游戏时间还在走，助手继续稳住温压并按时结束已经开始的冲煮，等切回游戏才会开始新的一杯。
+- 预热 25 秒仍达不到目标时放弃本杯。操作失败时看右上角提示。若把手没有响应且机器仍在冲煮，请手动抬起把手。
 
-### 第 3 步：解压本包
+每杯的温压平均绝对误差、峰值、用时、咖啡粉和分项成绩写入 `MelonLoader/Latest.log`，搜索 `[ESPRESSO] Cup read` 即可定位。
 
-把本压缩包里的 **`Mods` 文件夹解压到游戏根目录**，提示合并时选"是"。
+## 离线对比
 
-### 第 4 步：启动游戏
+测试按此版本的温压公式、计分规则和满品质咖啡粉运行，用三组正弦波近似游戏内的低频随机扰动。两版使用相同初始条件、随机种子和帧间隔序列。游戏内实际成绩以杯子结算为准。
 
-装对了的话，下面这个文件应该存在：
+960 组测试覆盖 15、20、30、37、45、60、90、144 FPS，分别测试冷机、热机和固定帧率、帧率波动、间歇卡顿。1.1.1 完成 917 组，1.2.0 完成 960 组。下表只比较两版都完成的 917 组。
 
-```
-<游戏目录>\Mods\EspressoAssistant.dll
-```
+| 指标 | 1.1.1 | 1.2.0 |
+| --- | ---: | ---: |
+| 平均总分 | 99.72 | 99.95 |
+| 15 FPS 平均总分 | 99.02 | 99.86 |
+| 30 FPS 平均总分 | 99.73 | 99.96 |
+| 60 FPS 平均总分 | 99.94 | 99.98 |
+| 平均预热时间 | 7.81 秒 | 5.65 秒 |
+| 平均温度绝对误差 | 0.1565 °C | 0.0006 °C |
+| 平均压力绝对误差 | 0.03918 bar | 0.00007 bar |
 
-> ⚠️ **不要把整个压缩包丢进 Mods 文件夹**，那样没用。
-> ⚠️ 如果你之前用 BepInEx，请先卸掉，两个加载器混用会导致本 mod 无法加载。
+在模拟器里改成咖啡机先更新、模组后更新时，1.2.0 也完成了 960 组，均分 99.94。另有 31 项操作和异常测试通过，覆盖暂停、切后台、连续按键、取杯、把手故障、低帧率及不同咖啡粉等情况。
 
----
+## English
 
-## 三、使用方法
+[Download DLL](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/download/V1.2.0/EspressoAssistant.dll) · [Full package](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/download/V1.2.0/EspressoAssistant-V1.2.0.zip)
 
-1. 走到咖啡机前，**先放好咖啡粉罐和杯子**（机器要能进入"就绪"状态）
-2. 按 **`F10`**
-3. 剩下的交给它
+Espresso Assistant is an unofficial MelonLoader mod for **IRON NEST: Heavy Turret Simulator** by **4Dfish**, released under the MIT license. Tested on Windows x64, Steam build 27455958, IL2CPP, MelonLoader 0.7.3 and .NET 6.
 
-右上角会出现一个小面板，显示阶段、温度、压力、时间、转盘位置和上一杯的成绩。
+### Install and brew
 
-- **没按 F10 的时候，屏幕上什么都不会显示**，不挡视线。
-- **一杯冲完就停，不会自动接着冲。** 想再冲一杯，收拾好杯子再按一次 F10。
-- **`F10` 是唯一的按键**（F1–F3 / F6–F9 都不碰）。
+1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) if needed. Launch the game once to let it generate the required files, then close it.
+2. Place `EspressoAssistant.dll` in the game's `Mods` folder. Replace the existing DLL when upgrading. If you downloaded the ZIP, extract just its `Mods` folder into the game directory.
+3. Load an empty cup and a can of grounds. When the machine is ready, press **F10** once. The assistant operates the dials and handle, stops after one shot and shows the scores for six seconds. Pick up the cup whenever you like.
 
----
+To uninstall, close the game and remove `Mods/EspressoAssistant.dll`. To roll back, replace it with the DLL from [V1.1.1](https://github.com/absolutefield233-jpg/Iron_Nest_Heavy_Turret_Simulator_EspressoAssistant/releases/tag/V1.1.1).
 
-## 四、它到底做了什么
+### What changed
 
-游戏里的咖啡机是个小游戏：要把**温度盘**和**压力盘**拨到理想值，再盯着计时表在恰好的时机按下冲煮。
-而这台机器的脾气不太好：
+The controller compensates for how the two dials affect each other, estimates disturbances from gauge readings and adjusts PID gains to frame time. It carries the correction learned during warm-up into brewing. Repeated presses of F10 leave the current shot in progress. The game scene is searched only when starting a run.
 
-- 两个盘**没有任何刻度对应关系** —— 温度盘要拨到 47 左右才稳住 93 °C，压力盘只要 1.5 就稳住 9 bar
-- 冲煮的水流会把锅炉**往下带凉**（不是加热）
-- 温度盘给大一倍，温度就会一路冲过头 15 度，再花五六秒降回来
+Pausing freezes control. If the simulation continues in the background, the assistant finishes an active shot and waits for focus before starting a new one. If the handle stops responding during a shot, lift it manually. Search `MelonLoader/Latest.log` for `[ESPRESSO] Cup read` to check results.
 
-### 第一阶段 · 预热（热机约 2–3 秒，冷机第一杯约 10 秒）
+### Results and limits
 
-1. **先把两个盘压到最低**（载入杯子时游戏会把盘归位到上限，从那里起手必然冲过头）
-2. **全速烧** —— 盘顶在上限就是这台机器最快的升温速度，任何参数都追不上
-3. 读数接近目标时**提前松手**交给 PID（松早了最后几度会爬得很慢，松晚了会冲过头）
-4. PID 把温度和压力**正好停在理想值上**
+Four consecutive in-game shots with Coffee Noté scored **99.95–100.00**, averaging **99.97**. Temperature and pressure each displayed 100.00 on all four shots. The game calculates the scores. Timing depends on frame boundaries and the final score also depends on the grounds. The panel shows the current can's score ceiling.
 
-### 第二阶段 · 冲煮
+In an offline simulation with frame rates from 15 to 144 FPS, cold and warm starts, jitter and occasional stalls, V1.2.0 completed 960 of 960 runs. Across the 917 runs both versions completed, mean quality rose from 99.72 to 99.95 and mean warm-up time fell from 7.81 s to 5.65 s. The simulator approximates the game's low-frequency noise with three sine waves.
 
-5. 用**游戏真实的鼠标点击链路**按下冲煮把手（不是偷偷改数据，游戏里把手会正常转动、正常响应）
-6. 全程用 PID 闭环守住温压。**关键在于温度盘的起始位置**（实测约是读数的 0.45 倍）——
-   给对了温度就全程钉在 93 °C 一动不动
-7. 在理想时长按下第二次把手停冲
-8. 之后把两个盘拉到最低，让压力泄掉，**下一杯预热更快**
+## 编译与复测 · Build and test
 
-### 它还会照顾到这些情况
+`src` 是模组源码，`tests` 是独立的离线模拟器。使用支持 .NET 6 的 SDK，在仓库根目录运行下列命令。将 `GameDir` 改为游戏安装目录。
 
-| 情况 | 它的反应 |
-|---|---|
-| **冲煮/预热途中你切出游戏** | 两个盘停在保持位置**不空烧**，其余不碰；**切回来接着冲完** |
-| **忘了放杯子或咖啡粉** | 提示缺什么，**不空冲**（游戏在缺东西时也会报"就绪"） |
-| **预热途中你把杯子拿走** | 在按下冲煮把手之前停下，**不白烧一炉水** |
-| **冲煮途中杯子被拿走** | 把冲煮把手复位，不让杠杆卡在"开"的位置 |
-| **游戏被暂停 / 长时间后台** | 站开不干预；如果机器真的不响应了，3 秒内放弃并把盘还给你 |
+Use an SDK that targets .NET 6. Run these commands from the repository root, replacing `GameDir` with your game directory. The offline tests compile the same controller against a simulated machine.
 
-**实测误差**：温度平均 0.02–0.05 °C、峰值 0.1–0.7 °C；压力平均 0.002–0.004 bar、峰值 0.03 bar。
-
-> 以上所有数字（盘位与温度的关系、冲煮会降温、前馈比例）都是**在这台机器上实测出来的**，
-> 不是从游戏源码里读的（这款游戏是 IL2CPP 打包，方法体是机器码，逻辑看不到）。
-
----
-
-## 五、已知限制（请先看这里再提问）
-
-- **冷机第一杯的预热约 10 秒。**
-  机器升温速度约 11 °C/秒是固定的，从冷机烧到 93 °C 物理上就要这么久，任何 mod 都改不了。
-  **连续冲第二杯起只需 2–3 秒。**
-
-- **时机分摸不到 100.0，这是游戏的记录方式决定的。**
-  游戏只肯在**帧的边界**上记录停冲时刻（相邻两帧之间发生什么它记不到），所以停冲落点最多只能
-  压到"半帧"的精度。帧率 50 fps 时半帧是 10 毫秒，时机分的上限就是 **99.75**；
-  跑到 100.0 需要恰好有一帧落在理想时刻上——**那是运气，不是控制精度**。
-  帧率越低上限越低，这一点任何 mod 都改不了。
-
-- **游戏面板上的"Perfect"评语不可靠。**
-  游戏是用 `Quality` 去比四条固定分数线来评级的，而那四条线是
-  `Perfect=9 / Good=7 / Acceptable=5 / Poor=3`，可 `Quality` 是 **0–100 的百分数**——
-  等于"Perfect"的实际门槛只有 **9%**，所以只要不是冲废了，**几乎永远是 Perfect**。
-  **这是游戏自己的资源数值，与本 mod 无关。**
-  **想看真实成绩请看本 mod 面板上的"上一杯品质"。**
-
-- **冲煮把手的外观可能停在"开"的位置。**
-  如果你在冲煮途中把杯子拿走，游戏会自己结束冲煮，但把手的姿势可能不会弹回来
-  （`LookAtTarget` 上没有任何字段记录杠杆位置，它的姿势由动画决定，mod 读不到也没法可靠地驱动）。
-  本 mod 会在这种情况下点一次把手尝试复位；即使外观没变，**也不影响功能**——
-  mod 每次开冲/停冲之后都会复查机器状态并重试，外观错位不会让冲煮失灵。
-
-- **只支持 Windows x64 的 IL2CPP 版本。**
-
-- 游戏大版本更新后可能需要重新适配。
-
----
-
-## 六、卸载
-
-删掉这一个文件即可，不留任何痕迹：
-
-```
-<游戏目录>\Mods\EspressoAssistant.dll
+```powershell
+dotnet build ./src/EspressoAssistant.csproj -c Release '-p:GameDir=X:\Steam\steamapps\common\Iron Nest Heavy Turret Simulator'
+dotnet run --project ./tests -c Release -- edge
+dotnet run --project ./tests -c Release -- scores.csv 20 1
+dotnet run --project ./tests -c Release -- reverse.csv 20 1 machine-first
 ```
 
-本 mod **从不修改游戏的任何原文件**，也**从不碰你的咖啡杯**（冲好的咖啡原地不动，你自己拿）。
-
----
-
-## 七、兼容性
-
-- 与绝大多数 MelonLoader mod 共存（已与 IronNestFCS Smart、照相卫星、雷达卫星、
-  卫星开关、ATMCUnlimited、FreeCards、TightValves 同场实测无冲突）。
-- **只占用 `F10` 一个按键。**
-- 不修改游戏的任何存档或数据，只操作咖啡机的那两个盘和把手。
-
----
-
-## 八、从源码编译
-
-`src/` 目录里是完整 C# 源码。需要 .NET SDK 6.0 和 MelonLoader 的引用程序集
-（`GameDir` 指向你自己的游戏目录即可，`EspressoAssistant.csproj` 里已经把引用都写好了）：
-
-```bash
-dotnet build -c Release -p:GameDir="X:\path\to\Iron Nest Heavy Turret Simulator"
-```
-
-产物在 `bin/Release/EspressoAssistant.dll`。
-
-> ⚠️ 编译时注意：**不要在工程目录里放第二份 `.cs` 源码备份**（比如 `xxx.backup.cs`），
-> SDK 式工程会把目录下所有 `.cs` 一起编译，导致"类型重复定义"的报错。备份请改成 `.cs.bak` 后缀。
-
----
-
-## 九、声明
-
-- 代码由 **4Dfish** 编写。
-- 与本游戏开发者无关，非官方内容。
-- 随意使用、修改、再发布。
-
----
-
----
-
-# Espresso Assistant (English)
-
-A MelonLoader mod for **Iron Nest: Heavy Turret Simulator** that pulls a near-perfect shot
-from the in-game espresso machine every time, instead of being a fight with two dials and a timer.
-
-**Measured: quality 99.95–99.97** (two shots: temperature 99.94 / 99.95, pressure 99.98,
-timing 99.91 / 99.97) — including the first shot from a cold machine. **If you tab out mid-shot,
-it picks the shot back up when you return** (94 seconds in the background was measured, and it
-still finished at 99.9).
-
-**V1.1.1 · by 4Dfish**
-
-## Prerequisites
-
-- Windows (x64)
-- Iron Nest: Heavy Turret Simulator (Steam)
-- **MelonLoader 0.7.3 or newer, IL2CPP build** — **not included**, install it yourself
-- .NET 6 runtime (MelonLoader needs it; most machines already have one)
-
-MelonLoader: <https://github.com/LavaGang/MelonLoader/releases>
-
-## Installation
-
-1. Install MelonLoader (installer or unzip `MelonLoader.x64.zip` into the game root),
-   then **run the game once** so it generates its IL2CPP assemblies. The first launch is
-   slow — that is normal.
-2. Close the game.
-3. Extract the `Mods` folder from this archive into the game root and merge.
-4. Start the game.
-
-You should end up with `<game>\Mods\EspressoAssistant.dll`.
-
-Do not put the whole archive inside `Mods`, and do not run it alongside BepInEx.
-
-## Usage
-
-Load a coffee grounds can and a cup into the machine, then press **F10**.
-A small panel appears in the top-right corner while it works. Nothing is drawn at all until you
-press it. **It brews one cup and stops** — set up the next cup and press F10 again.
-**F10 is the only key it uses.**
-
-## What it does
-
-**Warming (2–3 s warm, about 10 s from a cold machine).** Both dials are parked at the bottom
-first, then opened wide until each reading is close to its mark — a dial against its stop is the
-machine's own fastest rate and no gain setting beats it — then the loops park both readings on
-the ideals. The dials are parked to begin with because loading a cup resets them to the top of
-their travel, and starting from there guarantees an overshoot.
-
-**Brewing.** The brew handle is pressed through the game's own click path (the handle physically
-moves — no values are edited behind the machine's back), then a PID loop holds temperature and
-pressure for the whole shot. The one thing that matters most is the temperature dial's starting
-position: it turns out to be about 0.45 of the reading, and set to that the reading simply stays
-put. Afterwards both dials are parked so the pressure bleeds off.
-
-**It also handles the awkward cases:** tabbing out mid-shot (the dials are held, nothing else is
-touched, and the shot resumes when you are back); a missing cup or grounds (it refuses rather
-than brewing into nothing); the cup being taken away during a shot; and a machine that has stopped
-responding (it gives up within three seconds and hands the dials back).
-
-Typical error: temperature 0.02–0.05 °C mean, 0.1–0.7 °C peak; pressure 0.002–0.004 bar mean,
-0.03 bar peak.
-
-## Known limits
-
-- **A cold machine needs about ten seconds to warm.** Its heating rate is roughly 11 °C/s and that
-  is fixed. Subsequent shots take 2–3 seconds.
-- **The timing score cannot reach 100.0, and that is the game's doing.** It only records the stop on a
-  **frame boundary** — whatever happens between two frames is invisible to it — so the best any
-  automation can manage is "half a frame". At 50 fps that is 10 ms, which caps the timing score at
-  **99.75**. Scoring a flat 100.0 needs a frame to land exactly on the ideal, which is luck rather
-  than precision. Lower frame rates lower the ceiling, and no mod can change that.
-- **The game's own "Perfect" grade word is not trustworthy.** The grade compares `Quality` against
-  thresholds of `Perfect=9 / Good=7 / Acceptable=5 / Poor=3`, but `Quality` runs 0–100, so the bar
-  for "Perfect" is effectively 9% and almost any cup passes. That is the game's own asset data,
-  nothing to do with this mod. **Read the quality number on the mod's panel instead.**
-- **The brew handle's resting pose can stay "on".** Taking the cup away mid-shot makes the game end
-  the brew by itself, and the lever's pose is driven by an animation with no readable state behind
-  it. The mod presses the handle once when that happens; even if the pose does not change, **it does
-  not affect the brewing** — the mod verifies and retries the machine state around every start and
-  stop.
-- Windows x64 IL2CPP only. May need updating after a major game patch.
-
-## Uninstall
-
-Delete `<game>\Mods\EspressoAssistant.dll`. No game files are ever modified, and your coffee is
-never touched — the finished cup stays exactly where it is for you to pick up.
-
-## Compatibility
-
-Coexists with other MelonLoader mods (tested alongside IronNestFCS Smart, the photo and radar
-satellites, a satellite toggle, ATMCUnlimited, FreeCards and TightValves). Only key `F10` is used.
-
-## Building from source
-
-Full C# source is in `src/`. Point `GameDir` at your own install:
-
-```bash
-dotnet build -c Release -p:GameDir="X:\path\to\Iron Nest Heavy Turret Simulator"
-```
-
-> ⚠️ Do not keep a second copy of the source inside the project folder (e.g. `Foo.backup.cs`):
-> an SDK-style project compiles every `.cs` under it and you will get duplicate-type errors.
-
-## Credits
-
-Written by **4Dfish**. Unofficial, not affiliated with the game's developers.
-Use, modify and redistribute freely.
+编译产物 · Build output `src/bin/Release/EspressoAssistant.dll`
